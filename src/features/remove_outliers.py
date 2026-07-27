@@ -3,16 +3,14 @@ import numpy as np
 import matplotlib.pyplot as plt
 import math
 import scipy
-from sklearn.neighbors import LocalOutlierFactor  # pip install scikit-learn
+from sklearn.neighbors import LocalOutlierFactor  
 
-# --------------------------------------------------------------
+
 # Load data
-# --------------------------------------------------------------
 df = pd.read_pickle("../../data/interim/processed_data_01.pkl")
 
-# --------------------------------------------------------------
+
 # Plotting outliers
-# --------------------------------------------------------------
 outlier_columns = list(df.select_dtypes(include=['float64']))
 df.boxplot(column= outlier_columns[:3] , by="label", figsize=(20,10), layout=(1,3))
 plt.show()
@@ -21,9 +19,7 @@ df.boxplot(column= outlier_columns[3:] , by="label",figsize=(20,10), layout=(1,3
 plt.show()
 
 
-# --------------------------------------------------------------
 # Interquartile range (distribution based)
-# --------------------------------------------------------------
 def plot_binary_outliers(dataset, col, outlier_col, reset_index):
     """ Plot outliers in case of a binary outlier score. Here, the col specifies the real data
     column and outlier_col the columns with a binary value (outlier or not).
@@ -108,9 +104,7 @@ for col in outlier_columns:
     plot_binary_outliers(new_df, col, col+"_outlier", reset_index=True)
 
 
-# --------------------------------------------------------------
 # Chauvenets criteron (distribution based)
-# --------------------------------------------------------------
 
 # Check for normal distribution
 df.plot.hist(column= outlier_columns[:3] , by="label", figsize=(20,10), layout=(2,3))
@@ -170,9 +164,8 @@ for col in outlier_columns:
     plot_binary_outliers(new_df, col, col+"_outlier", reset_index=True)
 
 
-# --------------------------------------------------------------
+
 # Local outlier factor (distance based)
-# --------------------------------------------------------------
 
 # Insert LOF function
 def mark_outliers_lof(dataset, columns, n=20):
@@ -204,18 +197,15 @@ new_df,_,_ = mark_outliers_lof(df, outlier_columns)
 for col in outlier_columns:
     plot_binary_outliers(new_df, col, "outlier_lof", reset_index=True)
 
-# --------------------------------------------------------------
+
 # Check outliers grouped by label
-# --------------------------------------------------------------
 label = "bench"
 for col in outlier_columns:
     new_df = mark_outliers_chauvenet(df[df["label"] == label], col)
     plot_binary_outliers(new_df, col, col+"_outlier", reset_index=True)
     
 
-# --------------------------------------------------------------
 # Choose method and deal with outliers
-# --------------------------------------------------------------
 df_removed_outlier = df.copy()
 # Test on single column
 col = "gyr_y"
@@ -228,9 +218,10 @@ for col in outlier_columns:
         new_df = mark_outliers_chauvenet(df[df["label"] == label], col)
         new_df.loc[new_df[col+"_outlier"], col] = np.nan
         df_removed_outlier.loc[df_removed_outlier["label"]== label, col] = new_df[col]
+        n_outlier = len(new_df) - len(new_df[col].dropna())
+        print(f"removed {n_outlier} from {col} for {label}")
     
+df_removed_outlier.info()
 
-
-# --------------------------------------------------------------
 # Export new dataframe
-# --------------------------------------------------------------
+df_removed_outlier.to_pickle("../../data/interim/02_outliers_removed_chauvenet.pkl")
