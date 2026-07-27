@@ -5,6 +5,7 @@ import matplotlib.pyplot as plt
 from LearningAlgorithms import ClassificationAlgorithms
 import seaborn as sns
 import itertools
+import joblib
 from sklearn.metrics import accuracy_score, confusion_matrix
 
 
@@ -236,9 +237,17 @@ plt.show()
 class_train_prob_y, class_test_prob_y) = learner.random_forest(
                                         X_train[feature_set_4], y_train, X_test[feature_set_4], gridsearch=True)
 
+model= learner.random_forest_train(X_train[feature_set_4], y_train, gridsearch=True, print_model_details=True)
+joblib.dump(model, "../../data/processed/random_forest_model.joblib")
+
+class_test_y, class_test_prob_y = learner.random_forest_predict(
+    model, X_test[feature_set_4]
+)
+
 accuracy = accuracy_score(y_test, class_test_y)
 classes = class_test_prob_y.columns
 cm = confusion_matrix(y_test, class_test_y, labels=classes)
+
 
 # create confusion matrix for cm
 plt.figure(figsize=(10, 10))

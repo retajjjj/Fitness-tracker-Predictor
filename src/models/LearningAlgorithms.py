@@ -467,3 +467,64 @@ class ClassificationAlgorithms:
             frame_prob_training_y,
             frame_prob_test_y,
         )
+    def random_forest_train(
+        self,
+        train_X,
+        train_y,
+        n_estimators=10,
+        min_samples_leaf=5,
+        criterion="gini",
+        print_model_details=False,
+        gridsearch=True,
+    ):
+        if gridsearch:
+            tuned_parameters = [
+                {
+                    "min_samples_leaf": [2, 10, 50, 100, 200],
+                    "n_estimators": [10, 50, 100],
+                    "criterion": ["gini", "entropy"],
+                }
+            ]
+            rf = GridSearchCV(
+                RandomForestClassifier(), tuned_parameters, cv=5, scoring="accuracy"
+            )
+        else:
+            rf = RandomForestClassifier(
+                n_estimators=n_estimators,
+                min_samples_leaf=min_samples_leaf,
+                criterion=criterion,
+            )
+
+        # Fit the model
+        rf.fit(train_X, train_y.values.ravel())
+
+        if gridsearch and print_model_details:
+            print(rf.best_params_)
+
+        if gridsearch:
+            rf = rf.best_estimator_
+
+        if print_model_details:
+            ordered_indices = [
+                i[0]
+                for i in sorted(
+                    enumerate(rf.feature_importances_), key=lambda x: x[1], reverse=True
+                )
+            ]
+            print("Feature importance random forest:")
+            for i in range(0, len(rf.feature_importances_)):
+                print(
+                    train_X.columns[ordered_indices[i]],
+                    " & ",
+                    rf.feature_importances_[ordered_indices[i]],
+                )
+
+        return rf
+
+
+    def random_forest_predict(self, rf, X):
+        pred_prob_y = rf.predict_proba(X)
+        pred_y = rf.predict(X)
+        frame_prob_y = pd.DataFrame(pred_prob_y, columns=rf.classes_)
+
+        return pred_y, frame_prob_y
